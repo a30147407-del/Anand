@@ -1,0 +1,287 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-.]+$');
+    }
+
+    function childExists(userId, childId) {
+      return exists(/databases/$(database)/documents/users/$(userId)/children/$(childId));
+    }
+
+    function isValidFamilyAccount(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() <= 150 &&
+             (!('parentPinHash' in data) || (data.parentPinHash is string && data.parentPinHash.size() <= 128));
+    }
+
+    function isValidChildDevice(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.deviceModel is string && data.deviceModel.size() <= 100 &&
+             data.pairingCode is string && data.pairingCode.size() >= 4 && data.pairingCode.size() <= 12 &&
+             data.isOnline is bool &&
+             data.batteryLevel is int && data.batteryLevel >= 0 && data.batteryLevel <= 100 &&
+             data.monitoringActive is bool &&
+             (!('lastLatitude' in data) || (data.lastLatitude is number && data.lastLatitude >= -90 && data.lastLatitude <= 90)) &&
+             (!('lastLongitude' in data) || (data.lastLongitude is number && data.lastLongitude >= -180 && data.lastLongitude <= 180)) &&
+             (!('lastAddress' in data) || (data.lastAddress is string && data.lastAddress.size() <= 200)) &&
+             (!('lastLocationAt' in data) || (data.lastLocationAt is timestamp && data.lastLocationAt <= request.time)) &&
+             (!('safeZoneRadiusMeters' in data) || (data.safeZoneRadiusMeters is int && data.safeZoneRadiusMeters >= 50 && data.safeZoneRadiusMeters <= 50000)) &&
+             (!('safeZoneLat' in data) || (data.safeZoneLat is number && data.safeZoneLat >= -90 && data.safeZoneLat <= 90)) &&
+             (!('safeZoneLng' in data) || (data.safeZoneLng is number && data.safeZoneLng >= -180 && data.safeZoneLng <= 180)) &&
+             data.contentFilterEnabled is bool &&
+             (!('blockAdult' in data) || data.blockAdult is bool) &&
+             (!('blockGambling' in data) || data.blockGambling is bool) &&
+             (!('blockViolence' in data) || data.blockViolence is bool) &&
+             (!('blockSocial' in data) || data.blockSocial is bool) &&
+             data.dailyScreenLimitMinutes is int && data.dailyScreenLimitMinutes >= 0 && data.dailyScreenLimitMinutes <= 1440 &&
+             data.activeCheckInRequest in ['none', 'screen', 'mic', 'camera', 'all'];
+    }
+
+    function isValidLocationPoint(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.accuracyMeters is number && data.accuracyMeters >= 0 && data.accuracyMeters <= 100000 &&
+             data.address is string && data.address.size() <= 200 &&
+             data.capturedAtMillis is int && data.capturedAtMillis > 0;
+    }
+
+    function isValidAppRestrictionRule(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 150 &&
+             data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 100 &&
+             data.isBlocked is bool &&
+             data.dailyLimitMinutes is int && data.dailyLimitMinutes >= 0 && data.dailyLimitMinutes <= 1440 &&
+             data.usedMinutesToday is int && data.usedMinutesToday >= 0 && data.usedMinutesToday <= 1440;
+    }
+
+    function isValidNotificationLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 150 &&
+             data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 100 &&
+             data.title is string && data.title.size() <= 200 &&
+             data.content is string && data.content.size() <= 1000 &&
+             data.flaggedContent is bool &&
+             data.capturedAtMillis is int && data.capturedAtMillis > 0 &&
+             data.syncedFromOffline is bool;
+    }
+
+    function isValidCallLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.phoneNumber is string && data.phoneNumber.size() >= 1 && data.phoneNumber.size() <= 60 &&
+             data.contactName is string && data.contactName.size() <= 100 &&
+             data.callType in ['INCOMING', 'OUTGOING', 'MISSED', 'REJECTED'] &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+             data.capturedAtMillis is int && data.capturedAtMillis > 0 &&
+             data.syncedFromOffline is bool;
+    }
+
+    function isValidBlockedEvent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.eventType in ['WEBSITE', 'APP_LIMIT', 'KEYWORD'] &&
+             data.target is string && data.target.size() >= 1 && data.target.size() <= 300 &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 200 &&
+             data.capturedAtMillis is int && data.capturedAtMillis > 0;
+    }
+
+    function isValidDeviceCheckIn(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.channel in ['CAMERA', 'MIC', 'SCREEN'] &&
+             data.status in ['ACTIVE', 'CAPTURED', 'REVOKED'] &&
+             data.summary is string && data.summary.size() <= 300 &&
+             (!('audioLevelDb' in data) || (data.audioLevelDb is number && data.audioLevelDb >= 0 && data.audioLevelDb <= 160)) &&
+             (!('previewBase64' in data) || (data.previewBase64 is string && data.previewBase64.size() <= 200000)) &&
+             (!('foregroundApp' in data) || (data.foregroundApp is string && data.foregroundApp.size() <= 150)) &&
+             data.capturedAtMillis is int && data.capturedAtMillis > 0;
+    }
+
+    function isValidBlockedDomainRule(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 200 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+             data.isEnabled is bool;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'parentPinHash', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       (!('updatedAt' in incoming()) || (incoming().updatedAt is timestamp && incoming().updatedAt <= request.time)) &&
+                       isValidFamilyAccount(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidFamilyAccount(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'parentPinHash', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /children/{childId} {
+        allow get: if isOwner(userId) && isValidId(childId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(childId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'deviceModel', 'pairingCode', 'isOnline', 'batteryLevel', 'monitoringActive', 'contentFilterEnabled', 'dailyScreenLimitMinutes', 'activeCheckInRequest', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'deviceModel', 'pairingCode', 'isOnline', 'batteryLevel', 'monitoringActive', 'lastLatitude', 'lastLongitude', 'lastAddress', 'lastLocationAt', 'safeZoneRadiusMeters', 'safeZoneLat', 'safeZoneLng', 'contentFilterEnabled', 'blockAdult', 'blockGambling', 'blockViolence', 'blockSocial', 'dailyScreenLimitMinutes', 'activeCheckInRequest', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         (!('updatedAt' in incoming()) || (incoming().updatedAt is timestamp && incoming().updatedAt <= request.time)) &&
+                         isValidChildDevice(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(childId) &&
+                         isValidChildDevice(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         (
+                           // Action: Telemetry & location update from child device
+                           incoming().diff(existing()).affectedKeys().hasOnly(['isOnline', 'batteryLevel', 'monitoringActive', 'lastLatitude', 'lastLongitude', 'lastAddress', 'lastLocationAt', 'deviceModel', 'updatedAt']) ||
+                           // Action: Policy & safety filter update from parent device
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'safeZoneRadiusMeters', 'safeZoneLat', 'safeZoneLng', 'contentFilterEnabled', 'blockAdult', 'blockGambling', 'blockViolence', 'blockSocial', 'dailyScreenLimitMinutes', 'activeCheckInRequest', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(childId);
+
+        match /locations/{locationId} {
+          allow get: if isOwner(userId) && isValidId(locationId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) &&
+                           isValidId(locationId) &&
+                           isValidLocationPoint(incoming(), userId) &&
+                           incoming().keys().hasAll(['userId', 'latitude', 'longitude', 'accuracyMeters', 'address', 'capturedAtMillis', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'latitude', 'longitude', 'accuracyMeters', 'address', 'capturedAtMillis', 'createdAt']) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           childExists(userId, childId);
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(locationId);
+        }
+
+        match /app_rules/{ruleId} {
+          allow get: if isOwner(userId) && isValidId(ruleId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) &&
+                           isValidId(ruleId) &&
+                           isValidAppRestrictionRule(incoming(), userId) &&
+                           incoming().keys().hasAll(['userId', 'packageName', 'appName', 'isBlocked', 'dailyLimitMinutes', 'usedMinutesToday', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'packageName', 'appName', 'isBlocked', 'dailyLimitMinutes', 'usedMinutesToday', 'createdAt', 'updatedAt']) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           (!('updatedAt' in incoming()) || (incoming().updatedAt is timestamp && incoming().updatedAt <= request.time)) &&
+                           childExists(userId, childId);
+          allow update: if isOwner(userId) &&
+                           isValidId(ruleId) &&
+                           isValidAppRestrictionRule(incoming(), userId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().packageName == existing().packageName &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['appName', 'isBlocked', 'dailyLimitMinutes', 'usedMinutesToday', 'updatedAt']);
+          allow delete: if isOwner(userId) && isValidId(ruleId);
+        }
+
+        match /notifications/{notificationId} {
+          allow get: if isOwner(userId) && isValidId(notificationId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) &&
+                           isValidId(notificationId) &&
+                           isValidNotificationLog(incoming(), userId) &&
+                           incoming().keys().hasAll(['userId', 'packageName', 'appName', 'title', 'content', 'flaggedContent', 'capturedAtMillis', 'syncedFromOffline', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'packageName', 'appName', 'title', 'content', 'flaggedContent', 'capturedAtMillis', 'syncedFromOffline', 'createdAt']) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           childExists(userId, childId);
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(notificationId);
+        }
+
+        match /call_logs/{callLogId} {
+          allow get: if isOwner(userId) && isValidId(callLogId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) &&
+                           isValidId(callLogId) &&
+                           isValidCallLog(incoming(), userId) &&
+                           incoming().keys().hasAll(['userId', 'phoneNumber', 'contactName', 'callType', 'durationSeconds', 'capturedAtMillis', 'syncedFromOffline', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'phoneNumber', 'contactName', 'callType', 'durationSeconds', 'capturedAtMillis', 'syncedFromOffline', 'createdAt']) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           childExists(userId, childId);
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(callLogId);
+        }
+
+        match /blocked_events/{eventId} {
+          allow get: if isOwner(userId) && isValidId(eventId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) &&
+                           isValidId(eventId) &&
+                           isValidBlockedEvent(incoming(), userId) &&
+                           incoming().keys().hasAll(['userId', 'eventType', 'target', 'reason', 'capturedAtMillis', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'eventType', 'target', 'reason', 'capturedAtMillis', 'createdAt']) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           childExists(userId, childId);
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(eventId);
+        }
+
+        match /checkins/{checkinId} {
+          allow get: if isOwner(userId) && isValidId(checkinId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) &&
+                           isValidId(checkinId) &&
+                           isValidDeviceCheckIn(incoming(), userId) &&
+                           incoming().keys().hasAll(['userId', 'channel', 'status', 'summary', 'capturedAtMillis', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'channel', 'status', 'summary', 'audioLevelDb', 'previewBase64', 'foregroundApp', 'capturedAtMillis', 'createdAt']) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           childExists(userId, childId);
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(checkinId);
+        }
+
+        match /blocked_domains/{domainId} {
+          allow get: if isOwner(userId) && isValidId(domainId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) &&
+                           isValidId(domainId) &&
+                           isValidBlockedDomainRule(incoming(), userId) &&
+                           incoming().keys().hasAll(['userId', 'domain', 'category', 'isEnabled', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'domain', 'category', 'isEnabled', 'createdAt']) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           childExists(userId, childId);
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(domainId);
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">KidGuard</string>
+    <string name="notification_listener_label">KidGuard Notification Sync</string>
+    <string name="safedns_service_label">KidGuard SafeDNS Content Filter</string>
+    <string name="monitoring_channel_name">KidGuard Active Protection</string>
+    <string name="monitoring_channel_desc">Persistent transparent status while child safety monitoring is active.</string>
+    <string name="monitoring_notification_title">KidGuard Protection Active</string>
+    <string name="monitoring_notification_text">Location, usage limits, content filter &amp; offline sync active.</string>
+    <string name="sign_in_title">KidGuard Family Safety</string>
+    <string name="sign_in_subtitle">Real-time location, app limits, content filtering, and offline-first call &amp; notification sync across parent and child devices.</string>
+    <string name="sign_in_button">Sign in with Google</string>
+    <string name="role_parent">Parent Dashboard</string>
+    <string name="role_child">Child Companion</string>
+    <string name="offline_saved_banner">Offline mode: Captures saved locally &amp; will auto-sync to parent when internet returns.</string>
+</resources>

@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "FamilyAccount": {
+      "title": "FamilyAccount",
+      "description": "Authenticated parent/family root profile",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Account display name" },
+        "email": { "type": "string", "description": "Account email" },
+        "parentPinHash": { "type": "string", "description": "Optional hashed parent PIN" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "email", "createdAt"]
+    },
+    "ChildDevice": {
+      "title": "ChildDevice",
+      "description": "Monitored child device profile and policy settings",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "deviceModel": { "type": "string" },
+        "pairingCode": { "type": "string" },
+        "isOnline": { "type": "boolean" },
+        "batteryLevel": { "type": "integer" },
+        "monitoringActive": { "type": "boolean" },
+        "lastLatitude": { "type": "number" },
+        "lastLongitude": { "type": "number" },
+        "lastAddress": { "type": "string" },
+        "lastLocationAt": { "type": "string", "format": "date-time" },
+        "safeZoneRadiusMeters": { "type": "integer" },
+        "safeZoneLat": { "type": "number" },
+        "safeZoneLng": { "type": "number" },
+        "contentFilterEnabled": { "type": "boolean" },
+        "blockAdult": { "type": "boolean" },
+        "blockGambling": { "type": "boolean" },
+        "blockViolence": { "type": "boolean" },
+        "blockSocial": { "type": "boolean" },
+        "dailyScreenLimitMinutes": { "type": "integer" },
+        "activeCheckInRequest": { "type": "string", "enum": ["none", "screen", "mic", "camera", "all"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "deviceModel", "pairingCode", "isOnline", "batteryLevel", "monitoringActive", "contentFilterEnabled", "dailyScreenLimitMinutes", "activeCheckInRequest", "createdAt"]
+    },
+    "LocationPoint": {
+      "title": "LocationPoint",
+      "description": "Timestamped GPS breadcrumb for child device",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "address": { "type": "string" },
+        "capturedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "latitude", "longitude", "accuracyMeters", "address", "capturedAtMillis", "createdAt"]
+    },
+    "AppRestrictionRule": {
+      "title": "AppRestrictionRule",
+      "description": "Per-app block or daily usage limit rule",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "packageName": { "type": "string" },
+        "appName": { "type": "string" },
+        "isBlocked": { "type": "boolean" },
+        "dailyLimitMinutes": { "type": "integer" },
+        "usedMinutesToday": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "packageName", "appName", "isBlocked", "dailyLimitMinutes", "usedMinutesToday", "createdAt"]
+    },
+    "ChildNotificationLog": {
+      "title": "ChildNotificationLog",
+      "description": "Captured device notification synced from offline queue when online",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "packageName": { "type": "string" },
+        "appName": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "flaggedContent": { "type": "boolean" },
+        "capturedAtMillis": { "type": "integer" },
+        "syncedFromOffline": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "packageName", "appName", "title", "content", "flaggedContent", "capturedAtMillis", "syncedFromOffline", "createdAt"]
+    },
+    "ChildCallLog": {
+      "title": "ChildCallLog",
+      "description": "Captured call log entry synced from offline queue when online",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "contactName": { "type": "string" },
+        "callType": { "type": "string", "enum": ["INCOMING", "OUTGOING", "MISSED", "REJECTED"] },
+        "durationSeconds": { "type": "integer" },
+        "capturedAtMillis": { "type": "integer" },
+        "syncedFromOffline": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "phoneNumber", "contactName", "callType", "durationSeconds", "capturedAtMillis", "syncedFromOffline", "createdAt"]
+    },
+    "BlockedContentEvent": {
+      "title": "BlockedContentEvent",
+      "description": "Log of blocked inappropriate website, keyword, or restricted app attempt",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventType": { "type": "string", "enum": ["WEBSITE", "APP_LIMIT", "KEYWORD"] },
+        "target": { "type": "string" },
+        "reason": { "type": "string" },
+        "capturedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventType", "target", "reason", "capturedAtMillis", "createdAt"]
+    },
+    "DeviceCheckIn": {
+      "title": "DeviceCheckIn",
+      "description": "Authorized safety check-in status and snapshot for camera, mic, or screen",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "channel": { "type": "string", "enum": ["CAMERA", "MIC", "SCREEN"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "CAPTURED", "REVOKED"] },
+        "summary": { "type": "string" },
+        "audioLevelDb": { "type": "number" },
+        "previewBase64": { "type": "string" },
+        "foregroundApp": { "type": "string" },
+        "capturedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "channel", "status", "summary", "capturedAtMillis", "createdAt"]
+    },
+    "BlockedDomainRule": {
+      "title": "BlockedDomainRule",
+      "description": "Custom blocked domain or keyword for inappropriate content filtering",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "domain": { "type": "string" },
+        "category": { "type": "string" },
+        "isEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "domain", "category", "isEnabled", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/FamilyAccount" },
+      "description": "Family account root document"
+    },
+    "/users/{userId}/children/{childId}": {
+      "schema": { "$ref": "#/entities/ChildDevice" },
+      "description": "Paired child device profile and monitoring configuration"
+    },
+    "/users/{userId}/children/{childId}/locations/{locationId}": {
+      "schema": { "$ref": "#/entities/LocationPoint" },
+      "description": "Child GPS location history"
+    },
+    "/users/{userId}/children/{childId}/app_rules/{ruleId}": {
+      "schema": { "$ref": "#/entities/AppRestrictionRule" },
+      "description": "Per-app usage restrictions and daily screen time limits"
+    },
+    "/users/{userId}/children/{childId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/ChildNotificationLog" },
+      "description": "Synced child notifications"
+    },
+    "/users/{userId}/children/{childId}/call_logs/{callLogId}": {
+      "schema": { "$ref": "#/entities/ChildCallLog" },
+      "description": "Synced child call logs"
+    },
+    "/users/{userId}/children/{childId}/blocked_events/{eventId}": {
+      "schema": { "$ref": "#/entities/BlockedContentEvent" },
+      "description": "Blocked content and app restriction alerts"
+    },
+    "/users/{userId}/children/{childId}/checkins/{checkinId}": {
+      "schema": { "$ref": "#/entities/DeviceCheckIn" },
+      "description": "Authorized camera, mic, and screen safety check-ins"
+    },
+    "/users/{userId}/children/{childId}/blocked_domains/{domainId}": {
+      "schema": { "$ref": "#/entities/BlockedDomainRule" },
+      "description": "Custom blocked domains and keyword rules"
+    }
+  }
+}
